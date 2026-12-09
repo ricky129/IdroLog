@@ -21,8 +21,7 @@ public class ApiTwoClient {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final double latitude;
     private final double longitude;
-    private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
     public ApiTwoClient(double latitude, double longitude) {
         this.latitude = latitude;
@@ -40,8 +39,7 @@ public class ApiTwoClient {
                         "&past_days=2" +
                         "&forecast_days=1" +
                         "&timezone=Europe/Rome",
-                null
-        );
+                null);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(uri)
@@ -51,7 +49,7 @@ public class ApiTwoClient {
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200)
-            throw new RuntimeException("Errore HTTP Open-Meteo: " + response.statusCode());
+            throw new IllegalStateException("Errore HTTP Open-Meteo: " + response.statusCode());
 
         JsonNode root = objectMapper.readTree(response.body());
         JsonNode times = root.path("hourly").path("time");

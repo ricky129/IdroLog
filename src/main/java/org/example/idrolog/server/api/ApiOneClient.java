@@ -27,8 +27,7 @@ public class ApiOneClient {
                 "allertameteo.regione.emilia-romagna.it",
                 "/o/api/allerta/get-time-series/",
                 "stazione=" + stationId + "&variabile=254,0,0/1,-,-,-/B13215",
-                null
-        );
+                null);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(uri)
@@ -39,13 +38,12 @@ public class ApiOneClient {
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200)
-            throw new RuntimeException("Errore HTTP: " + response.statusCode());
+            throw new IllegalStateException("Errore HTTP: " + response.statusCode());
 
         List<RiverDataPoint> points = objectMapper.readValue(
                 response.body(),
                 new TypeReference<>() {
-                }
-        );
+                });
 
         if (points == null || points.isEmpty())
             return null;
@@ -53,9 +51,9 @@ public class ApiOneClient {
         RiverDataPoint last = points.getLast();
         return new WeatherSnapshot(
                 last.v(),
-                Instant.ofEpochMilli(last.t())
-        );
+                Instant.ofEpochMilli(last.t()));
     }
 
-    private record RiverDataPoint(long t, double v) {}
+    private record RiverDataPoint(long t, double v) {
+    }
 }

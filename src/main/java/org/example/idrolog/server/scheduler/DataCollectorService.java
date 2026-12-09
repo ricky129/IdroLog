@@ -17,7 +17,8 @@ public class DataCollectorService {
     private final SnapshotsRepository repository;
     private final DataUpdateBroadcaster broadcaster;
 
-    public DataCollectorService(ApiOneClient apiOneClient, ApiTwoClient apiTwoClient, SnapshotsRepository repository, DataUpdateBroadcaster broadcaster) {
+    public DataCollectorService(ApiOneClient apiOneClient, ApiTwoClient apiTwoClient, SnapshotsRepository repository,
+            DataUpdateBroadcaster broadcaster) {
         this.apiOneClient = apiOneClient;
         this.apiTwoClient = apiTwoClient;
         this.repository = repository;
@@ -34,7 +35,6 @@ public class DataCollectorService {
             }
         } catch (Exception e) {
             System.err.println("Errore durante la raccolta: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 
@@ -50,7 +50,6 @@ public class DataCollectorService {
             }
         } catch (Exception e) {
             System.err.println("Errore durante la raccolta: " + e.getMessage());
-            e.printStackTrace();
         }
     }
 }
