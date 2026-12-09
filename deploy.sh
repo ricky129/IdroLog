@@ -14,8 +14,6 @@ get_prop() {
 CONFIG_PATH=""
 if [ -f "$SCRIPT_DIR/config.properties" ]; then
     CONFIG_PATH="$SCRIPT_DIR/config.properties"
-elif [ -f "$SCRIPT_DIR/idrolog-server/config.properties" ]; then
-    CONFIG_PATH="$SCRIPT_DIR/idrolog-server/config.properties"
 else
     echo "Errore: file config.properties non trovato!"
     echo "Copia config.properties.example in config.properties e configura i tuoi parametri:"
@@ -71,24 +69,30 @@ fi
 echo "==> Target deploy: ${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}"
 
 echo "==> Compilazione progetto..."
-"$SCRIPT_DIR/mvnw" clean package -pl idrolog-server -am
+"$SCRIPT_DIR/mvnw" clean package
 
 echo "==> Preparazione directory sul server remoto..."
-ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p \"${DEPLOY_REMOTE_DIR}/idrolog-server/target\""
+ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- "$DEPLOY_REMOTE_DIR" <<'EOF'
+set -e
+REMOTE_DIR="${1/#\~/$HOME}"
+mkdir -p "$REMOTE_DIR/target"
+EOF
 
 echo "==> Copia artefatti sul server remoto..."
-scp "${SCP_OPTS[@]}" "$SCRIPT_DIR/idrolog-server/target/app-shaded.jar" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}/idrolog-server/target/app-shaded.jar"
-scp "${SCP_OPTS[@]}" "$SCRIPT_DIR/idrolog-server/docker-compose.yaml" "$SCRIPT_DIR/idrolog-server/Dockerfile" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}/idrolog-server/"
-scp "${SCP_OPTS[@]}" "$CONFIG_PATH" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}/idrolog-server/config.properties"
+scp "${SCP_OPTS[@]}" "$SCRIPT_DIR/target/app.jar" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}/target/app.jar"
+scp "${SCP_OPTS[@]}" "$SCRIPT_DIR/docker-compose.yaml" "$SCRIPT_DIR/Dockerfile" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}/"
+scp "${SCP_OPTS[@]}" "$CONFIG_PATH" "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_REMOTE_DIR}/config.properties"
 
 echo "==> Riavvio container Docker..."
-ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -c "'
-    if [ -f \"${DEPLOY_REMOTE_DIR}/docker-compose.yaml\" ]; then
-        cd \"${DEPLOY_REMOTE_DIR}\" && docker compose down 2>/dev/null || true
-        rm -f \"${DEPLOY_REMOTE_DIR}/docker-compose.yaml\" \"${DEPLOY_REMOTE_DIR}/Dockerfile\" 2>/dev/null || true
-    fi
-    docker rm -f idrolog-server 2>/dev/null || true
-    cd \"${DEPLOY_REMOTE_DIR}/idrolog-server\" && docker compose down && docker compose up -d --build
-'"
+ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- "$DEPLOY_REMOTE_DIR" <<'EOF'
+set -e
+REMOTE_DIR="${1/#\~/$HOME}"
+if [ -f "$REMOTE_DIR/idrolog-server/docker-compose.yaml" ]; then
+    cd "$REMOTE_DIR/idrolog-server" && docker compose down 2>/dev/null || true
+    rm -rf "$REMOTE_DIR/idrolog-server"
+fi
+docker rm -f idrolog-server 2>/dev/null || true
+cd "$REMOTE_DIR" && docker compose down && docker compose up -d --build
+EOF
 
 echo "Deploy completato con successo."

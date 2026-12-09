@@ -14,8 +14,22 @@ buildNumber.properties
 # IdroLog Specific
 data/*.db
 data/*.db-journal
+data/*.db-wal
+data/*.db-shm
 *.zip
 config.properties
+
+# Vaadin / Frontend generated artifacts
+node_modules/
+**/node_modules/
+src/main/frontend/generated/
+src/main/bundles/
+vite.generated.ts
+vite.config.ts
+types.d.ts
+tsconfig.json
+package.json
+package-lock.json
 
 # IDEs
 .idea/
